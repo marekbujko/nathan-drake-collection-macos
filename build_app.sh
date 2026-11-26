@@ -63,7 +63,16 @@ printf 'bundled\n' > "$APP/Contents/Resources/native/VERSION"
 # The port's release (its git tag, e.g. v0.7.0 -> 0.7.0): window title and launcher footer.
 PORT_VERSION="${PORT_VERSION:-$(git -C "$NATIVE_SRC" describe --tags --abbrev=0 2>/dev/null || true)}"
 printf '%s\n' "${PORT_VERSION#v}" > "$APP/Contents/Resources/native/PORT_VERSION"
-printf '%s\n' "$VERSION" > "$APP/Contents/Resources/native/.bundle-stamp"
+# The launcher copies the runtime into Application Support once per stamp. A release changes the
+# version; a Trial build of the same version must refresh the copy too, or a rebuilt engine is never
+# run (found 9 Nov 2026): the Trial stamp carries the build time and the engine's git commit.
+if [[ "${TRIAL:-0}" == 1 ]]; then
+    printf '%s-trial-%s-%s\n' "$VERSION" "$(date +%Y%m%dT%H%M%S)" \
+        "$(git -C "$NATIVE_SRC" rev-parse --short HEAD 2>/dev/null || echo nogit)" \
+        > "$APP/Contents/Resources/native/.bundle-stamp"
+else
+    printf '%s\n' "$VERSION" > "$APP/Contents/Resources/native/.bundle-stamp"
+fi
 python3 "$ROOT/macos/bundle_native.py" "$NATIVE_OUT" "$DEPS"
 # Menu bar uses the launched executable name (Windows already copies this to Uncharted.exe).
 ln -f "$NATIVE_OUT/gow3-probe" "$NATIVE_OUT/Uncharted"
