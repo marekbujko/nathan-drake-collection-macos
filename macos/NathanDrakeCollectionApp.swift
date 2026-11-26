@@ -894,8 +894,6 @@ private let creditBlocks: [CreditBlock] = [
         CreditEntry(text: "Drake's Fortune"),
         CreditEntry(text: "Among Thieves"),
         CreditEntry(text: "Drake's Deception"),
-        CreditEntry(text: "A Mac launcher for the BilalReloaded PC port"),
-        CreditEntry(text: "The games are not included"),
     ]),
     CreditBlock(heading: "The games", lines: [
         CreditEntry(text: "Naughty Dog"),
@@ -922,7 +920,7 @@ private let creditBlocks: [CreditBlock] = [
     CreditBlock(heading: "This launcher", lines: [
         CreditEntry(text: "Version \(LauncherModel.appVersion)"),
         CreditEntry(text: "MacGameTest", url: URL(string: "https://www.youtube.com/@MacGameTest")),
-        CreditEntry(text: "github.com/macgametest/nathan-drake-collection-macos", url: URL(string: "https://github.com/macgametest/nathan-drake-collection-macos")),
+        CreditEntry(text: "Source on GitHub", url: URL(string: "https://github.com/macgametest/nathan-drake-collection-macos")),
     ]),
 ]
 
@@ -938,92 +936,76 @@ private struct CreditBlock: Identifiable {
     let lines: [CreditEntry]
 }
 
-private struct CreditsRoll: View {
+// Credits & Licenses: a static page over the launcher window (it used to roll like film credits).
+private struct CreditsPage: View {
     var onClose: () -> Void
-    @State private var accumulated: TimeInterval = 0
-    @State private var segmentStart = Date()
-    @State private var paused = false
-    @State private var canPause = false
-    @State private var blockHeight: CGFloat = 640
 
     var body: some View {
         ZStack {
             Color(nsColor: .windowBackgroundColor)
-            GeometryReader { geo in
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-                    let elapsed = accumulated + (paused ? 0 : timeline.date.timeIntervalSince(segmentStart))
-                    let travel = max(geo.size.height + blockHeight, 1)
-                    let distance = CGFloat(elapsed * 32).truncatingRemainder(dividingBy: travel)
-                    credits
-                        .background(GeometryReader { proxy in
-                            Color.clear.preference(key: RollHeight.self, value: proxy.size.height)
-                        })
-                        .frame(width: geo.size.width)
-                        .offset(y: geo.size.height * 0.58 - distance)
-                }
-            }
-            VStack {
-                HStack {
-                    Spacer()
-                    Button("Close", action: onClose)
-                        .keyboardShortcut(.cancelAction)
-                }
-                Spacer()
-            }
-            .padding(12)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onPreferenceChange(RollHeight.self) { height in
-            if height > 100 { blockHeight = height }
-        }
-        .onAppear {
-            segmentStart = Date()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { canPause = true }
-        }
-        .onHover { inside in
-            guard canPause else { return }
-            let now = Date()
-            if inside, !paused {
-                accumulated += now.timeIntervalSince(segmentStart)
-                paused = true
-            } else if !inside, paused {
-                segmentStart = now
-                paused = false
-            }
-        }
-    }
-
-    private var credits: some View {
-        VStack(spacing: 36) {
-            ForEach(creditBlocks) { block in
-                VStack(spacing: 8) {
-                    Text(block.heading)
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                    ForEach(block.lines) { line in
-                        if let url = line.url {
-                            Link(line.text, destination: url)
-                                .underline()
-                        } else {
-                            Text(line.text)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Credits & Licenses")
+                                .font(.title2)
+                                .fontWeight(.semibold)
+                            Text("A Mac Port of NDC (based on BilalReloaded's PC Port). The games are not included.")
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Close", action: onClose)
+                            .keyboardShortcut(.cancelAction)
+                    }
+                    Grid(alignment: .topLeading, horizontalSpacing: 10, verticalSpacing: 10) {
+                        ForEach(Array(stride(from: 0, to: creditBlocks.count, by: 3)), id: \.self) { first in
+                            GridRow {
+                                ForEach(creditBlocks[first..<min(first + 3, creditBlocks.count)]) { block in
+                                    card(block)
+                                }
+                            }
                         }
                     }
-                    .font(.body)
+                    Text("Esc closes")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .frame(maxWidth: .infinity)
                 }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .padding(16)
             }
         }
-        .foregroundStyle(.primary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusEffectDisabled()
-        .padding(.horizontal, 40)
     }
-}
 
-private struct RollHeight: PreferenceKey {
-    static var defaultValue: CGFloat = 900
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
+    private func card(_ block: CreditBlock) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(block.heading)
+                .font(.headline)
+                .padding(.bottom, 2)
+            ForEach(block.lines) { line in
+                if let url = line.url {
+                    Link(line.text, destination: url)
+                        .underline()
+                } else {
+                    Text(line.text)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(0.05))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08))
+        )
     }
 }
 
@@ -1174,7 +1156,7 @@ struct ContentView: View {
                 Color.clear.preference(key: ContentHeight.self, value: proxy.size.height)
             })
             if model.showCredits {
-                CreditsRoll { model.showCredits = false }
+                CreditsPage { model.showCredits = false }
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)
