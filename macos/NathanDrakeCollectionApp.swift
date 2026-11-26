@@ -922,7 +922,7 @@ private let creditBlocks: [CreditBlock] = [
     CreditBlock(heading: "This launcher", lines: [
         CreditEntry(text: "Version \(LauncherModel.appVersion)"),
         CreditEntry(text: "MacGameTest", url: URL(string: "https://www.youtube.com/@MacGameTest")),
-        CreditEntry(text: "github.com/truwa/nathan-drake-collection-macos", url: URL(string: "https://github.com/truwa/nathan-drake-collection-macos")),
+        CreditEntry(text: "github.com/macgametest/nathan-drake-collection-macos", url: URL(string: "https://github.com/macgametest/nathan-drake-collection-macos")),
     ]),
 ]
 
@@ -1760,25 +1760,46 @@ private struct Foldout<Content: View>: View {
         self.content = content
     }
 
+    @State private var hovering = false
+
+    // A panel whose whole header bar (full width, 32 pt) is the click target; hover darkens it.
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                isExpanded.toggle()
+                withAnimation(.easeInOut(duration: 0.18)) { isExpanded.toggle() }
             } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .frame(width: 14)
                     Text(title)
+                        .fontWeight(.medium)
                     Spacer(minLength: 0)
                 }
-                .contentShape(Rectangle())
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.primary.opacity(hovering ? 0.11 : 0.06))
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .buttonStyle(.plain)
+            .onHover { hovering = $0 }
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             if isExpanded {
                 content()
+                    .padding(.horizontal, 10)
+                    .padding(.top, 10)
+                    .padding(.bottom, 6)
+                    .transition(.opacity)
             }
         }
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(isExpanded ? 0.03 : 0))
+        )
     }
 }
 

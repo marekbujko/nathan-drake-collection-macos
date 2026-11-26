@@ -104,12 +104,12 @@ if [[ "${PUBLISH:-1}" != "1" ]]; then
 fi
 if [[ -n "$NOTES_FILE" ]]; then
     gh release create "v$VERSION" "$FINAL_DMG" "$FINAL_ZIP" \
-        --repo truwa/nathan-drake-collection-macos \
+        --repo macgametest/nathan-drake-collection-macos \
         --title "Nathan Drake Collection $VERSION" \
         --notes-file "$NOTES_FILE"
 else
     gh release create "v$VERSION" "$FINAL_DMG" "$FINAL_ZIP" \
-        --repo truwa/nathan-drake-collection-macos \
+        --repo macgametest/nathan-drake-collection-macos \
         --title "Nathan Drake Collection $VERSION" \
         --notes "$(cat <<EOF
 Download NathanDrakeCollection-macos.dmg, open it, and drag NathanDrakeCollection.app onto Applications.

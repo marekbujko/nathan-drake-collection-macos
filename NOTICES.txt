@@ -26,4 +26,4 @@ SpartanPort macOS launcher
 This launcher
   MacGameTest
   https://www.youtube.com/@MacGameTest
-  https://github.com/truwa/nathan-drake-collection-macos
+  https://github.com/macgametest/nathan-drake-collection-macos
