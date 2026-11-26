@@ -34,7 +34,9 @@ struct PortSettings: Codable, Equatable {
     var fpsLimit = "60"
     var framesQueued = "1"
     var asyncShaders = true
-    var multithreaded = false
+    /// On by default since 1.5.0: +15 % (Drake's Fortune) and +18 % (Among Thieves) at 1080p on Apple Silicon
+    /// with port 0.8.4; the Mac builds measured no crash from it (the port turns it on for U1 itself).
+    var multithreaded = true
     var jobSleep = "auto"
     var anisotropy = "0"
     var hiresShadows = false
@@ -51,6 +53,8 @@ struct PortSettings: Codable, Equatable {
     /// Launcher options: each game keeps its own settings (games) and has its own settings window.
     var perGame = false
     var games: [String: PortSettings]?
+    /// Bumped when a default changes for existing settings files: 1 = multithreaded rendering on (1.5.0).
+    var settingsRevision = 0
 
     enum CodingKeys: String, CodingKey {
         case qualityPreset = "quality_preset"
@@ -74,6 +78,7 @@ struct PortSettings: Codable, Equatable {
         case logLevel = "log_level"
         case perGame = "per_game"
         case games
+        case settingsRevision = "settings_revision"
     }
 
     init() {}
@@ -94,7 +99,7 @@ struct PortSettings: Codable, Equatable {
         fpsLimit = try box.decodeIfPresent(String.self, forKey: .fpsLimit) ?? "60"
         framesQueued = try box.decodeIfPresent(String.self, forKey: .framesQueued) ?? "1"
         asyncShaders = try box.decodeIfPresent(Bool.self, forKey: .asyncShaders) ?? true
-        multithreaded = try box.decodeIfPresent(Bool.self, forKey: .multithreaded) ?? false
+        multithreaded = try box.decodeIfPresent(Bool.self, forKey: .multithreaded) ?? true
         jobSleep = try box.decodeIfPresent(String.self, forKey: .jobSleep) ?? "auto"
         anisotropy = try box.decodeIfPresent(String.self, forKey: .anisotropy) ?? "0"
         hiresShadows = try box.decodeIfPresent(Bool.self, forKey: .hiresShadows) ?? false
@@ -110,6 +115,7 @@ struct PortSettings: Codable, Equatable {
         logLevel = try box.decodeIfPresent(String.self, forKey: .logLevel) ?? "normal"
         perGame = try box.decodeIfPresent(Bool.self, forKey: .perGame) ?? false
         games = try box.decodeIfPresent([String: PortSettings].self, forKey: .games)
+        settingsRevision = try box.decodeIfPresent(Int.self, forKey: .settingsRevision) ?? 0
     }
 
     /// These settings as one game's own copy (without the per-game switch and table).
@@ -117,6 +123,7 @@ struct PortSettings: Codable, Equatable {
         var copy = self
         copy.perGame = false
         copy.games = nil
+        copy.settingsRevision = 0
         return copy
     }
 
@@ -610,6 +617,20 @@ final class LauncherModel: ObservableObject {
         guard let data = try? Data(contentsOf: url),
               let decoded = try? JSONDecoder().decode(PortSettings.self, from: data) else { return }
         settings = decoded
+        migrateSettings()
+    }
+
+    /// Settings files written by earlier versions hold the old default for every key, so a changed default
+    /// is applied once here, by revision. 1 (1.5.0): multithreaded rendering on, in every game's copy too.
+    private func migrateSettings() {
+        guard settings.settingsRevision < 1 else { return }
+        settings.multithreaded = true
+        if var games = settings.games {
+            for key in games.keys { games[key]?.multithreaded = true }
+            settings.games = games
+        }
+        settings.settingsRevision = 1
+        saveSettings()
     }
 
     func saveSettings() {
@@ -1495,7 +1516,7 @@ private struct PortSettingsView: View {
             Toggle("VSync", isOn: custom(settings.vsync))
             Toggle("Show FPS counter", isOn: custom(settings.showFPS))
             Toggle("Compile shaders in the background", isOn: custom(settings.asyncShaders))
-            Toggle("Multithreaded rendering (experimental)", isOn: custom(settings.multithreaded))
+            Toggle("Multithreaded rendering", isOn: custom(settings.multithreaded))
             labeled("Idle game threads") {
                 Picker("Idle game threads", selection: custom(settings.jobSleep)) {
                     Text("Auto ★").tag("auto")

@@ -212,7 +212,7 @@ def load_settings(path: Path | None, exe: str | None = None) -> dict:
         "show_fps": "0",
         "resolution": "1920x1080",
         "aspect": "16:9",
-        "multithreaded": False,
+        "multithreaded": True,
         "job_sleep": "on",
         "language": "1",
         "unlock": False,
@@ -377,6 +377,10 @@ def launch(dump: Path, update: Path | None, exe: str, settings: dict) -> int:
         else:
             env.pop(f"UNCHARTED_OUTPUT_RES_{key.upper()}", None)
         env[f"UNCHARTED_MULTITHREADED_{key.upper()}"] = multithreaded
+    # Draw-preparation workers: the engine's default is half the hardware threads, which measured 8.7 %
+    # slower than 2 in a heavy Uncharted 2 scene and no different in Uncharted 1 and 3 (Nov 2026): the
+    # workers contend on a shared lock. A preset value wins.
+    env.setdefault("GOW3_PREP_WORKERS", "2")
     if settings.get("metal_hud") in (True, 1, "1"):
         env["MTL_HUD_ENABLED"] = "1"
     icd = native / "gow3_pc/out/kosmickrisp_mesa_icd.json"
